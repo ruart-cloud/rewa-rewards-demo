@@ -1,14 +1,16 @@
-# Rewa Rewards demo
+# Rewa Rewards interactive demo
 
-Open `index.html` in a browser (no build, package install, accounts or credentials). On GitHub Pages use **Settings → Pages → Deploy from a branch → `demo/rewa-rewards` → `/ (root)` → Save** to publish the review version without merging into `main`. If you later decide to publish from `main`, merge the PR and switch the Pages source.
+Open `index.html` locally. For a public preview, open repository **Settings → Pages → Deploy from a branch → demo/rewa-rewards → / (root) → Save**. Publishing from the feature branch does not merge it into `main`.
 
-## Try the demo
+## Scenarios
 
-1. In **Rewards**, compare the current balance and the next expected rent reward. Choose one Rewa Day gift and confirm; the code and remaining balance update in Wallet.
-2. Try Gift cards, a Level Shoes discount-code example, and any of the three airline programmes. Transfer rates and offers are examples only.
-3. In **Rewa Day → Resident Drops**, try a simulated ThrowMeNot product order; it doesn't spend Rewa Points or collect money.
-4. In **My Rent**, simulate a successful rent payment to add 400 points. Use **Account** to reset or test upcoming event, sold-out gift, and low balance.
+- **Home** is unchanged apart from using the supplied Rewa brand asset. **Rewards** has Rewa Day, gift cards, airline miles, discount codes, and Earn Rewa Points.
+- **Earn**: pick a merchant, go to its real storefront, simulate a purchase and then affiliate approval. Visits alone do not award points. In `stores`, only replace a null `affiliateUrl` with an approved tracking URL. The example rates are not commercial terms.
+- **Gift cards**: try Amazon.ae, noon, Carrefour UAE or Sharaf DG. No Merit API or live issuance. **Airline miles**: link or unlink a masked test loyalty account, preview the points-to-miles quote, and simulate the transfer. No OAuth, passwords or real loyalty account details.
+- **Discount codes**: unlock a mock code (500 points), then find it in Wallet and go to the store. Confirming use after opening the store awards 10 demo points once per issued code. A production bonus requires actual redemption or affiliate verification, not self-reporting alone.
+- **Resident Drops**: apply points, explicitly confirm the pre-filled fictional tenant delivery address, then confirm the simulated charge to a masked saved card. The address is deliberately read-only and shipping is excluded from the discount. The sample rate is 100 points per AED, up to 30% of the product price. No real cards, addresses, fulfilment or payments.
+- **Account** provides reset, upcoming event, sold-out and low-balance scenarios. Demo state stays in the current browser.
 
-## Edit and test
+## Check
 
-Offer, pricing, stock and programme data are grouped at the top of the script in `index.html`. Demo state is stored on the current browser only. There are no live Rewa, supplier, Merit, affiliate, airline or payment calls, no customer information, and no real vouchers. All imagery, conditions, prices, conversions and availability are illustrative. Do not use this static prototype as a production ledger or checkout.
+Run `node check.mjs` in this folder. The checks simulate UI actions and validate rendering output, state transitions and guardrails; they are not live partner or browser visual regression tests. The user-supplied Rewa wordmark and its R symbol and the retail site icons are embedded so the static demo needs no assets or API calls to load. Merchant marks identify illustrative examples and do not imply endorsement or integration.
