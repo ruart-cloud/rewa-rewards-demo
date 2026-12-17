@@ -1,0 +1,33 @@
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
+const logic=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+const disk=new Map();
+function load(){
+ const n={innerHTML:'',focus(){},querySelector(){return null}};
+ const tabs={innerHTML:''};
+ const event={};
+ const ctx=vm.createContext({document:{title:'',documentElement:{style:{setProperty(){}}},querySelector:x=>x==='#screen'?n:tabs,addEventListener:(x,f)=>event[x]=f},window:{scrollTo(){}},localStorage:{getItem:k=>disk.get(k)||null,setItem:(k,v)=>disk.set(k,v)},navigator:{clipboard:{writeText:()=>Promise.resolve()}},FormData:class{constructor(f){this.f=f}get(k){return this.f[k]}}});
+ vm.runInContext(logic,ctx);
+ const click=(k,v)=>event.click({target:{closest:()=>({disabled:false,dataset:{[k]:v}})}});
+ return {go:v=>click('go',v),act:v=>click('act',v),submit:(id,quantity)=>event.submit({preventDefault(){},target:{id:'miles-form',dataset:{id},quantity}}),view:()=>n.innerHTML,get:()=>JSON.parse(disk.get('rewa-rewards-demo-v1')||'null')};
+}
+let t=load();const has=x=>assert.ok(t.view().includes(x),x);
+has('Expected +400 pts');has('2,400 pts');
+t.go('day');has('Powered by ThrowMeNot');t.go('gift/film');has('1,500 pts');
+t.go('review/gift~film');t.act('claim/gift~film');has('Reward saved to Wallet');has('DEMO-FILM-R1');assert.equal(t.get().points,900);
+t.act('claim/gift~spin');assert.equal(t.get().wallet.length,1);
+t.act('used/R1');has('Marked used');t=load();t.go('wallet');t.act('filter/used');has('Cinema Akil');
+t.go('review/promo~level');t.act('claim/promo~level');has('DEMO-LEVEL-R2');assert.equal(t.get().points,400);
+t.go('airline/qatar');t.submit('qatar','400');has('160 Privilege Club Avios');t.act('transfer/qatar~400');has('No miles transferred');assert.equal(t.get().points,0);t.act('transfer/qatar~400');assert.equal(t.get().wallet.length,3);
+t.act('rent-paid');t.act('rent-paid');assert.equal(t.get().points,400);t.go('rewards');has('+400 pts earned');
+t.go('checkout/coffee');has('AED 94');t.act('order/coffee');has('Awaiting supplier prep');assert.equal(t.get().points,400);
+t.act('mode/sold');t.go('gift/meal');has('Sold out');t.act('claim/gift~meal');assert.equal(t.get().points,2400);
+t.act('mode/preview');t.go('day');t.act('remind');has('No notification will be sent');t.act('claim/gift~film');assert.equal(t.get().wallet.length,0);
+t.act('mode/low');t.act('claim/promo~level');assert.equal(t.get().points,350);
+t.act('reset');t.act('claim/card~retail50');has('DEMO-RETAIL50-R1');assert.equal(t.get().points,400);
+assert.match(html,/name="viewport"/);
+assert.ok(!/<(?:script|link)[^>]*\b(?:src|href)=/i.test(html));
+assert.ok(!/__(ART|LOGO)_/.test(html));
+console.log('PASS: demo state and rendered HTML checks (gifts and monthly cap, low/sold/preview, Wallet + reload, code, gift card, miles, rent and drop orders). No network-dependent assets.');
