@@ -14,3 +14,7 @@ Open `index.html` locally. For a public preview, open repository **Settings → 
 ## Check
 
 Run `node check.mjs` in this folder. The checks simulate UI actions and validate rendering output, state transitions and guardrails; they are not live partner or browser visual regression tests. The user-supplied Rewa wordmark and its R symbol and the retail site icons are embedded so the static demo needs no assets or API calls to load. Merchant marks identify illustrative examples and do not imply endorsement or integration.
+
+## Rewa Day before opening
+
+From Account, choose **Before Rewa Day**, then open a gift in Rewards. The card displays the limited allocation, opening time and point cost. Save one preferred gift, optionally save a demo reminder, or remove or replace the preference. This does not reserve stock or spend points. Use **Account → Rewa Day open** to see the normal claim path with the preference still recorded. The preference is local to this browser; no notification is sent. Production demand reporting should aggregate unique preferences by edition and gift across signed-in residents, and report aggregate counts rather than names to merchants.
