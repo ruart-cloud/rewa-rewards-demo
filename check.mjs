@@ -90,8 +90,14 @@ assert.equal(t.get().wallet.length,1);assert.equal(t.get().wallet[0].placement,'
 t.go('sponsor/rewards');has('View voucher in Wallet');miss('Claim free voucher');t.act('claim-sponsor/rewards');assert.equal(t.get().wallet.length,1);points(2400);
 t=load();t.go('wallet');has('A coffee on us');t.act('wallet-tab/redemptions');miss('A coffee on us');
 t.act('reset');t.go('sponsor/rewards');t.act('claim-sponsor/rewards');assert.equal(t.get().wallet[0].placement,'rewards');points(2400);
+t.act('reset');t.go('rewards');has('Chef Pecan');miss('Ziina Violet');
+t.go('day');has('More partner gifts');for(const name of ['Silsal','Mirzam','ArtDep','Yango Drive','STARZPLAY','Ziina Violet'])has(name);
+t.act('mode/preview');t.go('gift/mirzam');has('2,200 pts');has('Example voucher for two guests');t.act('interest/mirzam');assert.equal(t.get().interest,'mirzam');points(2400);
+t.act('mode/live');t.go('gift/violet');has('First month free');has('active Ziina Card');has('no subscription');
+t.act('claim/gift~violet');has('DEMO-VIOLET-R1');points(1200);
+t.act('claim/gift~starz');assert.equal(t.get().wallet.length,1);points(1200);
 assert.match(html,/name="viewport"/);
 assert.match(html,/class="brand-full" alt="Rewa" src="data:image\/png/);
 assert.ok(!/<(?:script|link)[^>]*\b(?:src|href)=/i.test(html));
 assert.ok(!/__(ART|LOGO|BRAND)_/.test(html));
-console.log('PASS: one sponsored voucher across Home and Rewards, duplicate prevention and zero balance impact; separate catalog with simplified cards, range selection carries from product to checkout; phone fits desktop, mobile skips frame sizing, navigation resets inner scrolling; Resident Drops prices, applied points and delivery totals; My Rent schedule, rollover, receipts, renewal and shared checkout address; Wallet tab segregation, running balances and v3 migration; prelaunch inventory, one editable preference, persistent demo reminder, no early debit or hold, normal launch redemption, logo embedding, Home regression, Rewa Day, Wallet persistence, promo unlock and one-time +10, affiliate click/pending/approval, airline link/transfer/unlink, UAE cards, and checkout with address guard, points discount, saved card and no duplicate order.');
+console.log('PASS: six new Rewa Day offers, previews, one-gift cap and membership safeguard copy; one sponsored voucher across Home and Rewards, duplicate prevention and zero balance impact; separate catalog with simplified cards, range selection carries from product to checkout; phone fits desktop, mobile skips frame sizing, navigation resets inner scrolling; Resident Drops prices, applied points and delivery totals; My Rent schedule, rollover, receipts, renewal and shared checkout address; Wallet tab segregation, running balances and v3 migration; prelaunch inventory, one editable preference, persistent demo reminder, no early debit or hold, normal launch redemption, logo embedding, Home regression, Rewa Day, Wallet persistence, promo unlock and one-time +10, affiliate click/pending/approval, airline link/transfer/unlink, UAE cards, and checkout with address guard, points discount, saved card and no duplicate order.');
