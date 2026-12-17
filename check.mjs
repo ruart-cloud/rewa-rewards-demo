@@ -17,7 +17,7 @@ function load(){
 }
 let t=load();const has=x=>assert.ok(t.view().includes(x),x);
 const miss=x=>assert.ok(!t.view().includes(x),x);
-const points=n=>assert.equal(t.get().points,n);
+const points=n=>{const saved=t.get();assert.equal(saved.points,n);assert.equal(saved.ledger.reduce((sum,entry)=>sum+entry.amount,0),n,'Wallet ledger reconciles to balance');};
 has('Expected +400 pts');has('2,400 pts');has('Earn Rewa Points');
 t.go('home');has('Welcome home');has('Rent autopay scheduled');miss('Earn Rewa Points');
 t.go('day');has('Resident Drops');miss('Powered by ThrowMeNot');t.go('gift/film');has('1,500 pts');
@@ -43,6 +43,13 @@ t.act('order/coffee');assert.equal(t.get().orders.length,0);has('Confirm the ten
 t.change('drop-points',{value:'500'});has('AED 89.00');points(610);
 t.change('confirm-address',{checked:true});t.act('order/coffee');points(110);has('500 pts');has('AED 89.00');has('Awaiting supplier prep');
 t.act('order/coffee');assert.equal(t.get().orders.length,1);points(110);
+t.go('wallet');has('Available Rewa Points');has('>110<');
+t.act('wallet-tab/earned');has('Opening demo balance');has('Rent paid through Rewa');has('+400 pts');has('+200 pts');has('+10 pts');miss('Awaiting supplier prep');
+t.act('wallet-tab/redemptions');has('−1,500 pts');has('−500 pts');has('−400 pts');has('Resident Drops');has('Airline conversion');has('data-go="order/REWA-DEMO-1"');
+t.act('wallet-tab/vouchers');has('Your vouchers');has('Cinema Akil');miss('Etihad Airways');
+const older=t.get();delete older.ledger;disk.set('rewa-rewards-demo-v1',JSON.stringify(older));t=load();
+t.go('wallet');t.act('wallet-tab/earned');has('+400 pts');has('+200 pts');has('+10 pts');t.act('wallet-tab/redemptions');has('−1,500 pts');has('Resident Drops');
+t.act('wallet-tab/vouchers');
 t.act('mode/sold');t.go('gift/meal');has('Sold out');t.act('claim/gift~meal');points(2400);
 t.act('mode/preview');t.go('day');has('Limited: 5 gifts');has('Limited: 8 gifts');has('12:00 Dubai time');
 t.go('gift/meal');has('I’m interested');t.act('interest/meal');has('This does not reserve a gift');points(2400);
@@ -60,4 +67,4 @@ assert.match(html,/name="viewport"/);
 assert.match(html,/class="brand-full" alt="Rewa" src="data:image\/png/);
 assert.ok(!/<(?:script|link)[^>]*\b(?:src|href)=/i.test(html));
 assert.ok(!/__(ART|LOGO|BRAND)_/.test(html));
-console.log('PASS: prelaunch inventory, one editable preference, persistent demo reminder, no early debit or hold, normal launch redemption, logo embedding, Home regression, Rewa Day, Wallet persistence, promo unlock and one-time +10, affiliate click/pending/approval, airline link/transfer/unlink, UAE cards, and checkout with address guard, points discount, saved card and no duplicate order.');
+console.log('PASS: Wallet tab segregation, running balances and v3 migration; prelaunch inventory, one editable preference, persistent demo reminder, no early debit or hold, normal launch redemption, logo embedding, Home regression, Rewa Day, Wallet persistence, promo unlock and one-time +10, affiliate click/pending/approval, airline link/transfer/unlink, UAE cards, and checkout with address guard, points discount, saved card and no duplicate order.');
