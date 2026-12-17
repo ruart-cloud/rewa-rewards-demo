@@ -4,21 +4,26 @@ import assert from 'node:assert/strict';
 const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
 const logic=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const disk=new Map();
-function load(){
- const n={innerHTML:'',focus(){},querySelector(){return null}};
+function load(width=1440,height=900){
+ const styles={};const scroller={scrollTop:90};const n={innerHTML:'',focus(){},querySelector(){return null}};
  const tabs={innerHTML:''};
  const event={};
- const ctx=vm.createContext({document:{title:'',documentElement:{style:{setProperty(){}}},querySelector:x=>x==='#screen'?n:tabs,addEventListener:(x,f)=>event[x]=f},window:{scrollTo(){}},localStorage:{getItem:k=>disk.get(k)||null,setItem:(k,v)=>disk.set(k,v)},navigator:{clipboard:{writeText:()=>Promise.resolve()}},FormData:class{constructor(f){this.f=f}get(k){return this.f[k]}},setTimeout:f=>f()});
+ const ctx=vm.createContext({document:{title:'',documentElement:{style:{setProperty(k,v){styles[k]=v}}},querySelector:x=>x==='#screen'?n:x==='#device-scroll'?scroller:tabs,addEventListener:(x,f)=>event[x]=f},window:{scrollTo(){},innerWidth:width,innerHeight:height,matchMedia:()=>({matches:width>=650}),addEventListener(){}},localStorage:{getItem:k=>disk.get(k)||null,setItem:(k,v)=>disk.set(k,v)},navigator:{clipboard:{writeText:()=>Promise.resolve()}},FormData:class{constructor(f){this.f=f}get(k){return this.f[k]}},setTimeout:f=>f()});
  vm.runInContext(logic,ctx);
  const click=(k,v)=>event.click({target:{closest:s=>s==='button'?({disabled:false,dataset:{[k]:v}}):null}});
  const visit=value=>event.click({target:{closest:s=>s==='a[data-visit]'?{dataset:{visit:value}}:null}});
  const change=(id,values)=>event.change({target:{id,...values}});
- return {go:v=>click('go',v),act:v=>click('act',v),visit,change,submit:(id,quantity)=>event.submit({preventDefault(){},target:{id:'miles-form',dataset:{id},quantity}}),view:()=>n.innerHTML,get:()=>JSON.parse(disk.get('rewa-rewards-demo-v1')||'null')};
+ return {styles,scroller,go:v=>click('go',v),act:v=>click('act',v),visit,change,submit:(id,quantity)=>event.submit({preventDefault(){},target:{id:'miles-form',dataset:{id},quantity}}),view:()=>n.innerHTML,get:()=>JSON.parse(disk.get('rewa-rewards-demo-v1')||'null')};
 }
 let t=load();const has=x=>assert.ok(t.view().includes(x),x);
 const miss=x=>assert.ok(!t.view().includes(x),x);
 const points=n=>{const saved=t.get();assert.equal(saved.points,n);assert.equal(saved.ledger.reduce((sum,entry)=>sum+entry.amount,0),n,'Wallet ledger reconciles to balance');};
 has('Expected +400 pts');has('2,400 pts');has('Earn Rewa Points');
+assert.ok(Number(t.styles['--device-scale'])<1);assert.ok(parseFloat(t.styles['--device-height'])<=866);
+const big=load(1440,1080);assert.equal(big.styles['--device-scale'],'1');
+const mobile=load(390,844);assert.equal(mobile.styles['--device-scale'],undefined);
+assert.match(html,/class="device-island"/);assert.match(html,/@media\(min-width:650px\)/);
+t.go('rewards');assert.equal(t.scroller.scrollTop,0);
 t.go('home');has('Welcome home');has('Rent autopay scheduled');miss('Earn Rewa Points');
 t.go('day');has('Resident Drops');miss('Powered by ThrowMeNot');t.go('gift/film');has('1,500 pts');
 t.go('review/gift~film');t.act('claim/gift~film');has('Reward saved to Wallet');has('DEMO-FILM-R1');points(900);
@@ -79,4 +84,4 @@ assert.match(html,/name="viewport"/);
 assert.match(html,/class="brand-full" alt="Rewa" src="data:image\/png/);
 assert.ok(!/<(?:script|link)[^>]*\b(?:src|href)=/i.test(html));
 assert.ok(!/__(ART|LOGO|BRAND)_/.test(html));
-console.log('PASS: Resident Drops prices, applied points and delivery totals; My Rent schedule, rollover, receipts, renewal and shared checkout address; Wallet tab segregation, running balances and v3 migration; prelaunch inventory, one editable preference, persistent demo reminder, no early debit or hold, normal launch redemption, logo embedding, Home regression, Rewa Day, Wallet persistence, promo unlock and one-time +10, affiliate click/pending/approval, airline link/transfer/unlink, UAE cards, and checkout with address guard, points discount, saved card and no duplicate order.');
+console.log('PASS: phone fits desktop, mobile skips frame sizing, navigation resets inner scrolling; Resident Drops prices, applied points and delivery totals; My Rent schedule, rollover, receipts, renewal and shared checkout address; Wallet tab segregation, running balances and v3 migration; prelaunch inventory, one editable preference, persistent demo reminder, no early debit or hold, normal launch redemption, logo embedding, Home regression, Rewa Day, Wallet persistence, promo unlock and one-time +10, affiliate click/pending/approval, airline link/transfer/unlink, UAE cards, and checkout with address guard, points discount, saved card and no duplicate order.');
