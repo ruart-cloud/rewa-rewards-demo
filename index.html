@@ -214,6 +214,7 @@ const showError=s=>{notice=s;render()};
 const already=(kind,id)=>state.wallet.some(w=>w.kind===kind&&w.id===id);
 const canClaim=(kind,x)=>state.points>=x.cost&&!already(kind,x.id)&&(kind!=='gift'||(!state.gift&&state.mode!=='preview'&&!sold(x)));
 const earnTasks=[
+ {id:'partner-card',name:'Open a partner credit card',points:2000,desc:'After the issuer confirms an eligible new card has opened.',icon:'card'},
  {id:'refer',name:'Invite a friend',points:500,desc:'When your friend makes their first eligible rent payment.',icon:'account'},
  {id:'feedback',name:'Share private feedback',points:50,desc:'Tell Rewa what works and what could be better.',icon:'ticket'},
  {id:'reminder',name:'Set a Rewa Day reminder',points:25,desc:'Get ready for the next monthly drop.',icon:'rewards'},
@@ -221,12 +222,12 @@ const earnTasks=[
 function earnPanel(all=false){
  const switcher='<div class="wallet-switch earn-switch" role="group" aria-label="Ways to earn">'+[['shopping','Earn from online shopping'],['tasks','Complete tasks']].map(([id,label])=>'<button data-act="earn-tab/'+id+'" aria-pressed="'+(earnTab===id)+'">'+label+'</button>').join('')+'</div>';
  const shopping='<p class="sub">Shop with affiliate stores and direct partners. Points land after the purchase is confirmed.</p><div class="rowset">'+(all?stores:[...stores.slice(0,2),stores.find(x=>x.direct)]).map(x=>shopRow(x.id,x.name,(x.direct?'Direct partner demo':'Demo')+' · '+fmt(x.earn)+' pts per AED 100','shop/'+x.id)).join('')+'</div>'+(!all?button('See all stores','earn'):'');
- const tasks='<p class="sub">Earn small, one-time bonuses. Credited points appear in Wallet.</p><div class="rowset earn-task">'+earnTasks.map(x=>row(x.icon,x.name,(state.taskActivity[x.id]==='credited'?'Earned +'+pts(x.points):state.taskActivity[x.id]==='pending'?'Pending · +'+pts(x.points):'+'+pts(x.points))+' · '+x.desc,'task/'+x.id)).join('')+row('account','Find Rewa on Instagram','Optional · no points','task/instagram')+'</div>';
+ const tasks='<p class="sub">Earn one-time bonuses for eligible actions. Credited points appear in Wallet.</p><div class="rowset earn-task">'+earnTasks.map(x=>row(x.icon,x.name,(state.taskActivity[x.id]==='credited'?'Earned +'+pts(x.points):state.taskActivity[x.id]==='pending'?'Pending · +'+pts(x.points):state.taskActivity[x.id]==='not-approved'?'No points credited':'+'+pts(x.points))+' · '+x.desc,'task/'+x.id)).join('')+row('account','Find Rewa on Instagram','Optional · no points','task/instagram')+'</div>';
  return '<section class="section earn-panel" id="earn-panel"><h2>Earn Rewa Points</h2>'+switcher+(earnTab==='tasks'?tasks:shopping)+'</section>';
 }
 function creditTask(x){
  if(!x||state.taskActivity[x.id]==='credited')return;
- state.taskActivity[x.id]='credited';postPoints(x.points,x.name,'Task reward','task/'+x.id);persist();go('task/'+x.id,'+'+pts(x.points)+' added to Wallet in this demo.');
+ state.taskActivity[x.id]='credited';postPoints(x.points,x.name,x.id==='partner-card'?'Partner card bonus':'Task reward','task/'+x.id);persist();go('task/'+x.id,'+'+pts(x.points)+' added to Wallet in this demo.');
 }
 function render(){
  const [page,arg]=route.split('/');let out='';
@@ -268,6 +269,10 @@ function render(){
    const status=state.taskActivity[x.id];
    out=back('earn')+heading(x.name,x.desc)+'<div class="box section"><span class="cap blue">'+(status==='credited'?'Earned':status==='pending'?'Pending':'One-time demo reward')+'</span><h2 class="inline-space">+'+pts(x.points)+'</h2></div>';
    if(status==='credited')out+=note('Already credited. You can find this bonus in Wallet → Points earned.');
+   else if(x.id==='partner-card'){
+    out+=status==='pending'?action('Simulate issuer-confirmed card opening','task-card/opened')+action('Simulate application not approved','task-card/not-approved','secondary full'):status==='not-approved'?note('No eligible card was opened. No points were added.')+action('Restart demo application','task-card/restart','secondary full'):action('Start demo application','task-card/apply');
+    out+=note('Example offer only. Applying or receiving approval alone does not earn points. No issuer is connected, and no personal data or credit check is requested.');
+   }
    else if(x.id==='refer')out+='<div class="box section"><h3>Your sample invite code</h3><code class="task-code">REWA-DEMO-FRIEND</code><p class="sub">No points for sending an invite. The bonus is credited only after your friend’s first eligible rent payment.</p></div>'+(status==='pending'?action('Simulate first eligible rent payment','task-credit/refer'):action('Simulate friend signing up','task-invite'))+note('No invite will be sent. This flow uses simulated events.');
    else if(x.id==='feedback')out+='<form id="earn-feedback" class="box section earn-feedback"><label for="feedback-text"><strong>What could we improve?</strong></label><textarea id="feedback-text" name="feedback" required minlength="5" maxlength="500" placeholder="Enter sample feedback only"></textarea><button class="btn primary full" type="submit">Submit demo feedback</button></form>'+note('Any opinion is welcome. Nothing is sent or stored.');
    else out+=action('Set demo reminder','task-credit/reminder')+note('No push notification is sent in this demo.');
@@ -398,7 +403,15 @@ function take(cmd){
  const [op,arg]=(cmd||'').split('/');
  if(op==='earn-tab'&&['shopping','tasks'].includes(arg)){earnTab=arg;render();main.querySelector('[data-act="earn-tab/'+arg+'"]')?.focus({preventScroll:true});return}
  if(op==='task-invite'&&route==='task/refer'&&!state.taskActivity.refer){state.taskActivity.refer='pending';persist();go('task/refer','Demo sign-up recorded. Waiting for first rent payment.');return}
- if(op==='task-credit'&&route==='task/'+arg){if(arg==='refer'&&state.taskActivity.refer==='pending')creditTask(earnTasks[0]);if(arg==='reminder'&&!state.taskActivity.reminder){state.reminded=true;creditTask(earnTasks[2]);}return}
+ if(op==='task-card'&&route==='task/partner-card'){
+  const current=state.taskActivity['partner-card'];
+  if(arg==='opened'&&current==='pending'){creditTask(earnTasks.find(x=>x.id==='partner-card'));return}
+  if(arg==='apply'&&!current){state.taskActivity['partner-card']='pending';persist();go('task/partner-card','Demo application recorded. Waiting for issuer confirmation.');return}
+  if(arg==='not-approved'&&current==='pending'){state.taskActivity['partner-card']='not-approved';persist();go('task/partner-card');return}
+  if(arg==='restart'&&current==='not-approved'){delete state.taskActivity['partner-card'];persist();go('task/partner-card');return}
+  return;
+ }
+ if(op==='task-credit'&&route==='task/'+arg){if(arg==='refer'&&state.taskActivity.refer==='pending')creditTask(earnTasks.find(x=>x.id==='refer'));if(arg==='reminder'&&!state.taskActivity.reminder){state.reminded=true;creditTask(earnTasks.find(x=>x.id==='reminder'));}return}
  if(op==='claim-sponsor'&&['home','rewards'].includes(arg)){
   const existing=sponsorVoucher();
   walletTab='vouchers';myWalletFilter='all';
