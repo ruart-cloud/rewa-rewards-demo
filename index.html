@@ -262,7 +262,7 @@ function render(){
   out=back()+heading('Ways to earn')+balance()+earnPanel(true);
  }else if(page==='task'){
   const x=earnTasks.find(t=>t.id===arg);
-  if(arg==='instagram'){out=back('earn')+heading('Find Rewa on Instagram','Optional · No points')+note('Social profile link is not connected in this demo.');}
+  if(arg==='instagram'){out=back('earn')+heading('Find Rewa on Instagram','Optional · No points')+'<a class="btn primary full" href="https://www.instagram.com/rewa.rent/" target="_blank" rel="noopener noreferrer">Open Instagram ↗</a>';}
   else if(!x){go('earn');return}
   else{
    const status=state.taskActivity[x.id];
